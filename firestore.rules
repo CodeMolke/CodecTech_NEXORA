@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function uid(){return request.auth.uid;}
+  function ownMap(k){
+   return request.resource.data[k].diff(resource.data[k]).affectedKeys().hasOnly([uid()]);
+  }
+  function validText(t,n){return t is string && t.size() <= n;}
+  match /profiles/{id} {
+   allow read: if request.auth != null;
+   allow create, update: if uid()==id && validProfile(request.resource.data);
+   function validProfile(d){
+    return d.keys().hasOnly(['username','name','bio','status','color','seen'])
+     && validText(d.name,80) && validText(d.bio,500) && validText(d.status,20)
+     && validText(d.color,20) && d.seen is timestamp
+     && d.username.matches('[a-z0-9_]{3,30}')
+     && getAfter(/databases/$(database)/documents/handles/$(d.username)).data.owner==uid();
+   }
+  }
+  match /handles/{name} {
+   allow get: if request.auth!=null;
+   allow create: if request.resource.data=={'owner':uid()}
+    && getAfter(/databases/$(database)/documents/profiles/$(uid())).data.username==name;
+  }
+  match /rooms/{room} {
+   function member(){return uid() in resource.data.ids;}
+   function valid(d){
+    return d.ids is list && d.ids.size()<=60 && d.ids.size()>0 && validText(d.name,100);
+   }
+   allow read: if member();
+   allow create: if valid(request.resource.data) && request.resource.data.ownerId==uid()
+    && uid() in request.resource.data.ids && request.resource.data.readBy=={} && request.resource.data.typing=={}
+    && request.resource.data.keys().hasOnly(['name','ids','ownerId','type','readBy','typing','created'])
+    && (request.resource.data.type=='group' || (request.resource.data.type=='direct' && request.resource.data.ids.size()==2));
+   allow update: if member() && valid(request.resource.data) && (
+    (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy','typing'])
+     && ownMap('readBy') && ownMap('typing') && validText(request.resource.data.readBy.get(uid(),''),32)
+     && request.resource.data.typing.get(uid(),false) is bool)
+    || (resource.data.type=='group' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','ids'])
+     && (resource.data.ownerId==uid() || (request.resource.data.name==resource.data.name
+      && request.resource.data.ids==resource.data.ids.removeAll([uid()])))));
+   match /messages/{mid} {
+    function access(){return uid() in get(/databases/$(database)/documents/rooms/$(room)).data.ids;}
+    allow read: if access();
+    allow create: if access() && request.resource.data.senderId==uid()
+     && request.resource.data.keys().hasOnly(['senderId','text','created','replyTo','reactions'])
+     && request.resource.data.created==request.time && validText(request.resource.data.text,5000)
+     && validText(request.resource.data.replyTo,100) && request.resource.data.reactions=={};
+    allow update: if access() && !resource.data.get('deleted',false) && (
+     (resource.data.senderId==uid() && validText(request.resource.data.text,5000)
+      && request.resource.data.get('deleted',false) is bool && request.resource.data.edited==request.time
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','edited','deleted']))
+     || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+      && ownMap('reactions') && validText(request.resource.data.reactions.get(uid(),''),16)));
+   }
+  }
+ }
+}
