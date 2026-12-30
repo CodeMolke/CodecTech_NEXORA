@@ -1,0 +1,357 @@
+{
+  "info": {
+    "name": "NEXORA API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run a local server first. Postman automatically manages the session cookie. Use separate profiles/cookie jars when testing multiple accounts."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000/api"
+    },
+    {
+      "key": "email",
+      "value": "tester@example.test"
+    },
+    {
+      "key": "password",
+      "value": "LocalExample123!"
+    },
+    {
+      "key": "username",
+      "value": "tester"
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "chatId",
+      "value": ""
+    },
+    {
+      "key": "messageId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "Register",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Test User\",\n  \"username\": \"{{username}}\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "My profile",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/me"
+      }
+    },
+    {
+      "name": "Update profile",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/me",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Test User\",\n  \"bio\": \"Testing NEXORA\",\n  \"status\": \"available\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Find users",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/users?q="
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const users=pm.response.json().users;",
+              "if(users && users.length) pm.collectionVariables.set(\"userId\", users[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create direct chat",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/chats",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"direct\",\n  \"userId\": \"{{userId}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data=pm.response.json();",
+              "if(data.chat) pm.collectionVariables.set(\"chatId\",data.chat.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List chats",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/chats"
+      }
+    },
+    {
+      "name": "Send message",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/messages",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"chatId\": \"{{chatId}}\",\n  \"clientId\": \"{{$guid}}\",\n  \"text\": \"Hello from Postman!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data=pm.response.json();",
+              "if(data.message) pm.collectionVariables.set(\"messageId\",data.message.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get messages",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/chats/{{chatId}}/messages"
+      }
+    },
+    {
+      "name": "Search messages",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/chats/{{chatId}}/messages?q=Hello"
+      }
+    },
+    {
+      "name": "Mark read",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/chats/{{chatId}}/read"
+      }
+    },
+    {
+      "name": "Edit message",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/messages/{{messageId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"Edited from Postman\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "React",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/messages/{{messageId}}/reactions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"emoji\": \"\\ud83d\\udd25\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete message",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/messages/{{messageId}}"
+      }
+    },
+    {
+      "name": "Create group",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/chats",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"group\",\n  \"name\": \"Test Space\",\n  \"memberIds\": [\n    \"{{userId}}\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data=pm.response.json();",
+              "if(data.chat) pm.collectionVariables.set(\"chatId\",data.chat.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rename group",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/chats/{{chatId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Updated Space\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Logout",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/auth/logout"
+      }
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+# Local-only MongoDB development stack. MongoDB is not exposed on the host.
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  nexora:
+    build: .
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      HOST: 0.0.0.0
+      PORT: 4000
+      MONGODB_URI: mongodb://mongo:27017/nexora
+      MONGODB_DB: nexora
+    ports:
+      - "127.0.0.1:4000:4000"
+    volumes:
+      - nexora_data:/app/.data
+    depends_on:
+      mongo:
+        condition: service_healthy
+volumes:
+  mongo_data:
+  nexora_data:
